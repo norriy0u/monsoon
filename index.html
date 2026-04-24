@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Monsoon — Come In, It's Pouring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Caveat:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --amber:#E8A838;--amber-soft:rgba(232,168,56,0.15);--amber-glow:rgba(232,168,56,0.35);
+            --warm:#FFF5E6;--dark:#0a0a0a;--room-wall:#1a1612;--room-floor:#14110d;
+            --wood:#3a3025;--wood-light:#5a4a38;
+            --sky-dark:#1a2535;--sky-mid:#253545;--trees:#0d1a12;
+            --fl:'Lora',serif;--fh:'Caveat',cursive;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        html,body{width:100%;height:100%;overflow:hidden;background:var(--dark);color:#ccc;font-family:var(--fl);}
+        .page{position:fixed;inset:0;display:none;flex-direction:column;z-index:10;overflow-y:auto;overflow-x:hidden;}
+        .page.active{display:flex;}
+
+        /* ===== PAGE 1 — HOOK ===== */
+        #p1{background:#060608;align-items:center;justify-content:center;padding:20px;overflow:hidden;}
+
+        /* Big atmospheric window */
+        .hook-scene{position:relative;width:100%;max-width:500px;}
+
+        .hook-window{
+            width:100%;aspect-ratio:3/4;max-height:65vh;position:relative;
+            border:10px solid var(--wood);border-radius:3px;
+            box-shadow:0 0 80px rgba(0,0,0,0.9),0 0 200px rgba(30,50,80,0.15);
+            overflow:hidden;background:linear-gradient(170deg,var(--sky-dark),var(--sky-mid) 40%,var(--trees) 75%,#0a1510);
+        }
+        /* Window frame cross */
+        .hw-h{position:absolute;top:50%;left:0;right:0;height:8px;background:var(--wood);transform:translateY(-50%);z-index:10;}
+        .hw-v{position:absolute;left:50%;top:0;bottom:0;width:8px;background:var(--wood);transform:translateX(-50%);z-index:10;}
+
+        /* Rain layer */
+        .rain-layer{position:absolute;inset:0;z-index:5;overflow:hidden;}
+        .rdrop{
+            position:absolute;width:1.5px;border-radius:0 0 1px 1px;
+            background:linear-gradient(to bottom,transparent,rgba(160,190,220,0.5) 30%,rgba(160,190,220,0.2));
+            animation:fall linear infinite;
+        }
+        @keyframes fall{0%{transform:translateY(-20px);opacity:0}5%{opacity:1}95%{opacity:0.4}100%{transform:translateY(calc(100vh));opacity:0}}
+
+        /* Glass condensation */
+        .glass-fog{
+            position:absolute;inset:0;z-index:6;pointer-events:none;
+            background:radial-gradient(ellipse at 30% 60%,rgba(100,130,160,0.06),transparent 60%),
+                        radial-gradient(ellipse at 70% 40%,rgba(100,130,160,0.04),transparent 50%);
+        }
+
+        /* Trees silhouette inside window */
+        .trees-layer{
+            position:absolute;bottom:0;left:0;right:0;height:45%;z-index:3;
+            background:linear-gradient(to bottom,transparent 0%,rgba(10,20,15,0.7) 30%,var(--trees) 60%);
+        }
+
+        /* Warm glow reflection on sill */
+        .sill-glow{
+            position:absolute;bottom:-5px;left:10%;right:10%;height:30px;z-index:4;
+            background:radial-gradient(ellipse,var(--amber-soft),transparent);
+            filter:blur(10px);
+        }
+
+        .hook-text{
+            font-style:italic;font-size:clamp(1.2rem,3.5vw,1.8rem);
+            color:rgba(200,210,220,0.6);text-align:center;margin-top:30px;
+            text-shadow:0 0 20px rgba(100,140,180,0.15);max-width:400px;
+            opacity:0;transition:opacity 3s;line-height:1.5;
+        }
+        .hook-text.visible{opacity:1;}
+
+        .enter-btn{
+            margin-top:25px;padding:14px 35px;background:transparent;
+            border:1px solid rgba(232,168,56,0.25);color:var(--amber);
+            font-family:var(--fl);font-style:italic;font-size:1rem;
+            cursor:pointer;transition:0.4s;opacity:0;letter-spacing:2px;
+            text-shadow:0 0 12px var(--amber-glow);
+        }
+        .enter-btn.visible{opacity:1;}
+        .enter-btn:hover{background:var(--amber-soft);border-color:var(--amber);box-shadow:0 0 40px var(--amber-glow);}
+
+        /* ===== PAGE 2 — REGIONS ===== */
+        #p2{background:#080808;align-items:center;padding:50px 20px;justify-content:flex-start;}
+        .p2-title{font-style:italic;font-size:clamp(1.5rem,4vw,2.2rem);color:rgba(200,200,200,0.5);margin-bottom:8px;text-align:center;}
+        .p2-sub{font-size:0.85rem;color:#333;font-style:italic;text-align:center;margin-bottom:35px;}
+
+        .region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;width:100%;max-width:850px;}
+        .region-card{
+            position:relative;height:260px;overflow:hidden;cursor:pointer;
+            border:1px solid #1a1a1a;transition:all 0.5s;border-radius:3px;
+        }
+        .region-card:hover{border-color:rgba(232,168,56,0.4);box-shadow:0 0 40px var(--amber-glow);transform:translateY(-4px);}
+        .region-bg{position:absolute;inset:0;z-index:1;}
+        .region-rain-preview{position:absolute;inset:0;z-index:2;overflow:hidden;}
+        .region-info{position:absolute;bottom:0;left:0;right:0;z-index:5;padding:18px;background:linear-gradient(transparent,rgba(0,0,0,0.9));}
+        .region-icon{font-size:1.4rem;margin-bottom:4px;}
+        .region-name{font-family:var(--fl);font-style:italic;font-size:1.2rem;color:#eee;}
+        .region-desc{font-size:0.78rem;color:#666;font-style:italic;margin-top:2px;}
+        .bg-kerala{background:linear-gradient(170deg,#1a3525,#0a2515 60%,#051a0a);}
+        .bg-mumbai{background:linear-gradient(170deg,#1a1a30,#151525 60%,#0a0a18);}
+        .bg-bengal{background:linear-gradient(170deg,#251a30,#1a0f25 60%,#0f0818);}
+        .bg-scotland{background:linear-gradient(170deg,#2a3040,#1e2835 60%,#151e28);}
+        .mini-drop{position:absolute;width:1px;background:rgba(160,190,220,0.3);animation:miniD linear infinite;}
+        @keyframes miniD{from{transform:translateY(-8px)}to{transform:translateY(280px)}}
+
+        /* ===== PAGE 3 — THE ROOM ===== */
+        #p3{overflow:hidden;background:#0e0c08;}
+
+        .room{position:relative;width:100%;height:100%;overflow:hidden;}
+
+        /* === WALL === */
+        .wall{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#1a1612 0%,#16120e 60%,#12100c 100%);}
+        .wall-pattern{
+            position:absolute;inset:0;z-index:2;opacity:0.015;
+            background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.65' numOctaves='4'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* === WINDOW — big, centered, the focal point === */
+        .room-window{
+            position:absolute;top:5%;left:50%;transform:translateX(-50%);
+            width:50%;max-width:420px;height:58%;
+            border:8px solid var(--wood-light);z-index:10;overflow:hidden;
+            box-shadow:0 0 60px rgba(30,50,80,0.2),inset 0 0 20px rgba(0,0,0,0.3);
+        }
+        .rw-bg{
+            position:absolute;inset:0;z-index:1;
+            background:linear-gradient(170deg,#1a2a3a 0%,#253848 30%,#1a3525 55%,#0d1a12 80%);
+        }
+        .rw-rain{position:absolute;inset:0;z-index:3;overflow:hidden;}
+        .rw-cross-h{position:absolute;top:50%;left:0;right:0;height:6px;background:var(--wood-light);transform:translateY(-50%);z-index:8;}
+        .rw-cross-v{position:absolute;left:50%;top:0;bottom:0;width:6px;background:var(--wood-light);transform:translateX(-50%);z-index:8;}
+        .rw-fog{
+            position:absolute;inset:0;z-index:6;pointer-events:none;
+            background:radial-gradient(ellipse at center,transparent 40%,rgba(80,110,140,0.06));
+        }
+        .rw-trees{
+            position:absolute;bottom:0;left:0;right:0;height:50%;z-index:4;
+            background:linear-gradient(to bottom,transparent,rgba(10,25,18,0.6) 40%,#0d1a12 70%);
+        }
+
+        /* Lightning */
+        .flash{position:absolute;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none;transition:opacity 0.06s;}
+        .flash.on{opacity:0.25;}
+
+        /* Window sill */
+        .room-sill{
+            position:absolute;top:calc(5% + 58% + 8px);left:50%;transform:translateX(-50%);
+            width:calc(50% + 40px);max-width:460px;height:12px;
+            background:linear-gradient(to bottom,var(--wood-light),var(--wood));
+            z-index:12;border-radius:0 0 2px 2px;
+            box-shadow:0 4px 12px rgba(0,0,0,0.3);
+        }
+        /* Small plant on sill */
+        .sill-plant{
+            position:absolute;top:-20px;right:15px;z-index:13;
+        }
+        .plant-pot{width:16px;height:14px;background:#6b4226;border-radius:0 0 3px 3px;margin:0 auto;}
+        .plant-leaf{
+            width:8px;height:12px;background:#2a5a2a;border-radius:50% 0 50% 50%;
+            position:absolute;bottom:10px;
+        }
+        .plant-leaf:nth-child(1){left:0;transform:rotate(-30deg);}
+        .plant-leaf:nth-child(2){left:8px;transform:rotate(15deg);}
+        .plant-leaf:nth-child(3){left:3px;bottom:14px;transform:rotate(-10deg);width:6px;height:10px;}
+
+        /* === BOOKSHELF right side === */
+        .bookshelf{
+            position:absolute;top:8%;right:3%;width:18%;max-width:140px;height:55%;z-index:8;
+            display:flex;flex-direction:column;gap:3px;
+        }
+        .shelf{
+            flex:1;background:var(--wood);border:1px solid rgba(255,255,255,0.02);
+            display:flex;align-items:flex-end;padding:3px 4px;gap:2px;
+            box-shadow:0 3px 6px rgba(0,0,0,0.3);overflow:hidden;
+        }
+        .book{border-radius:1px 1px 0 0;flex-shrink:0;}
+
+        /* === DESK === */
+        .desk-surface{
+            position:absolute;bottom:0;left:0;right:0;height:35%;z-index:15;
+            background:linear-gradient(to bottom,#2a2218 0%,#221c14 40%,#1a1610 100%);
+            border-top:3px solid var(--wood-light);
+        }
+        .desk-edge{
+            position:absolute;top:0;left:0;right:0;height:3px;
+            background:linear-gradient(to right,rgba(255,255,255,0.02),rgba(255,255,255,0.06),rgba(255,255,255,0.02));
+        }
+
+        /* === LAMP === */
+        .lamp-group{position:absolute;bottom:calc(35% - 5px);right:12%;z-index:20;}
+        .lamp-shade{
+            width:44px;height:30px;
+            background:linear-gradient(to bottom,#c48828,#a07020);
+            clip-path:polygon(20% 0,80% 0,100% 100%,0% 100%);
+            transition:0.6s;position:relative;
+        }
+        .lamp-shade.on{
+            background:linear-gradient(to bottom,#f0c050,#e8a838);
+            filter:brightness(1.3);
+        }
+        .lamp-inner{
+            position:absolute;bottom:0;left:20%;right:20%;height:60%;
+            background:radial-gradient(ellipse at bottom,rgba(255,220,150,0.9),rgba(255,200,100,0.3),transparent);
+            opacity:0;transition:0.6s;
+        }
+        .lamp-shade.on .lamp-inner{opacity:1;}
+        .lamp-arm{width:3px;height:45px;background:var(--wood-light);margin:0 auto;}
+        .lamp-foot{width:30px;height:5px;background:var(--wood-light);border-radius:1px;margin:0 auto;}
+
+        /* Lamp ambient glow */
+        .lamp-ambient{
+            position:absolute;bottom:calc(35% - 60px);right:3%;width:250px;height:250px;z-index:14;
+            background:radial-gradient(ellipse at center,rgba(232,168,56,0.08),rgba(232,168,56,0.02) 50%,transparent 70%);
+            pointer-events:none;opacity:0;transition:0.6s;
+        }
+        .lamp-ambient.on{opacity:1;}
+
+        /* Floor glow from lamp */
+        .floor-glow{
+            position:absolute;bottom:0;right:5%;width:40%;height:35%;z-index:16;
+            background:radial-gradient(ellipse at top right,rgba(232,168,56,0.06),transparent 60%);
+            pointer-events:none;opacity:0;transition:0.6s;
+        }
+        .floor-glow.on{opacity:1;}
+
+        /* === TEA === */
+        .tea-group{position:absolute;bottom:calc(35% - 2px);left:18%;z-index:20;}
+        .cup{width:28px;height:22px;background:#c4b4a0;border-radius:0 0 10px 10px;position:relative;border:1.5px solid #a89880;}
+        .cup-handle{position:absolute;right:-8px;top:4px;width:8px;height:12px;border:1.5px solid #a89880;border-left:none;border-radius:0 5px 5px 0;}
+        .cup-tea{position:absolute;bottom:2px;left:2px;right:2px;height:55%;background:linear-gradient(#6b4226,#4a2d16);border-radius:0 0 8px 8px;}
+        .steam{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:25px;height:30px;}
+        .steam-s{
+            position:absolute;bottom:0;width:1.5px;background:transparent;
+            border-left:1px solid rgba(255,255,255,0.06);
+            animation:rise 3.5s infinite;
+        }
+        @keyframes rise{0%{height:0;opacity:0;transform:translateY(0) scaleX(1)}40%{opacity:1}100%{height:28px;opacity:0;transform:translateY(-28px) scaleX(2.5)}}
+
+        /* === NOTEBOOK on desk === */
+        .nb-group{
+            position:absolute;bottom:calc(35% + 5px);left:50%;transform:translateX(-50%);z-index:20;
+            width:55%;max-width:280px;
+        }
+        .nb-body{
+            width:100%;aspect-ratio:5/4;
+            background:linear-gradient(to right,#e0d4bc 48.5%,#e8dcc4 48.5%,#e8dcc4 51.5%,#e0d4bc 51.5%);
+            padding:15px 12px 12px 22px;
+            box-shadow:0 6px 20px rgba(0,0,0,0.4);position:relative;border-radius:2px;
+            overflow:hidden;
+        }
+        .nb-lines{
+            position:absolute;inset:10px;
+            background:repeating-linear-gradient(transparent,transparent 18px,rgba(100,150,200,0.08) 18px,rgba(100,150,200,0.08) 19px);
+            pointer-events:none;
+        }
+        .nb-margin{position:absolute;top:0;bottom:0;left:18px;width:1px;background:rgba(200,80,80,0.1);}
+        .nb-text{
+            font-family:var(--fh);font-size:clamp(0.75rem,1.8vw,0.95rem);
+            color:rgba(60,50,35,0.8);line-height:19px;position:relative;z-index:2;
+            max-height:100%;overflow:hidden;
+        }
+
+        /* === PICTURE FRAME on wall === */
+        .pic-frame{
+            position:absolute;top:12%;left:5%;width:10%;max-width:70px;aspect-ratio:3/4;
+            border:4px solid var(--wood-light);z-index:8;
+            background:#1a1a20;box-shadow:0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        /* === SOUND CONTROLS === */
+        .snd-bar{
+            position:absolute;bottom:12px;right:12px;z-index:50;
+            display:flex;gap:10px;opacity:0.15;transition:opacity 0.4s;
+        }
+        .snd-bar:hover{opacity:0.85;}
+        .snd-btn{
+            width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.08);
+            background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);
+            display:flex;align-items:center;justify-content:center;
+            font-size:0.8rem;cursor:pointer;transition:0.3s;color:#555;
+        }
+        .snd-btn:hover{border-color:var(--amber);color:var(--amber);}
+        .snd-btn.on{border-color:var(--amber);color:var(--amber);background:rgba(232,168,56,0.12);}
+
+        .nav-link{
+            position:absolute;bottom:12px;left:12px;z-index:50;
+            font-style:italic;font-size:0.8rem;color:#2a2a2a;cursor:pointer;
+            transition:0.3s;border:none;background:none;font-family:var(--fl);
+        }
+        .nav-link:hover{color:var(--amber);}
+
+        /* === OVERALL ROOM VIGNETTE === */
+        .vignette{
+            position:absolute;inset:0;z-index:25;pointer-events:none;
+            background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,0,0,0.4) 100%);
+        }
+
+        /* ===== PAGE 4 ===== */
+        #p4{background:#0e0c08;padding:50px 20px;align-items:center;overflow-y:auto;}
+        .p4-title{font-style:italic;font-size:clamp(1.5rem,4vw,2rem);color:rgba(232,168,56,0.6);text-align:center;margin-bottom:5px;}
+        .p4-sub{font-size:0.85rem;color:#333;font-style:italic;text-align:center;margin-bottom:30px;}
+        .thoughts-wall{width:100%;max-width:650px;}
+        .thought-entry{padding:18px 0;border-bottom:1px solid rgba(255,255,255,0.025);transition:0.3s;}
+        .thought-entry:hover{padding-left:8px;}
+        .thought-badge{display:inline-block;padding:2px 10px;font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(232,168,56,0.15);color:rgba(232,168,56,0.6);margin-bottom:6px;font-family:var(--fl);}
+        .thought-text{font-family:var(--fh);font-size:1.3rem;color:#8a7a60;line-height:1.5;}
+        .thought-time{font-size:0.7rem;color:#2a2a2a;margin-top:4px;font-style:italic;}
+        .submit-bar{margin-top:30px;display:flex;gap:10px;width:100%;max-width:650px;}
+        .submit-inp{flex:1;background:rgba(255,255,255,0.02);border:1px solid #1a1a1a;padding:14px 18px;font-family:var(--fh);font-size:1.1rem;color:var(--warm);outline:none;transition:0.3s;border-radius:2px;}
+        .submit-inp:focus{border-color:rgba(232,168,56,0.3);box-shadow:0 0 15px var(--amber-soft);}
+        .submit-inp::placeholder{color:#222;}
+        .submit-go{padding:14px 22px;background:var(--amber);border:none;color:#0a0a0a;font-family:var(--fl);font-style:italic;font-size:0.95rem;cursor:pointer;transition:0.3s;border-radius:2px;}
+        .submit-go:hover{background:#d09830;}
+        .back-link{margin-top:25px;font-style:italic;color:#2a2a2a;font-size:0.85rem;cursor:pointer;transition:0.3s;border:none;background:none;font-family:var(--fl);}
+        .back-link:hover{color:var(--amber);}
+    </style>
+</head>
+<body>
+
+<!-- P1 HOOK -->
+<div class="page active" id="p1">
+    <div class="hook-scene">
+        <div class="hook-window" id="hook-win">
+            <div class="trees-layer"></div>
+            <div class="rain-layer" id="hook-rain"></div>
+            <div class="glass-fog"></div>
+            <div class="hw-h"></div><div class="hw-v"></div>
+            <div class="sill-glow"></div>
+        </div>
+    </div>
+    <div class="hook-text" id="hook-text">Come in. It's pouring outside.</div>
+    <button class="enter-btn" id="btn-enter">Enter the room</button>
+</div>
+
+<!-- P2 REGIONS -->
+<div class="page" id="p2">
+    <div class="p2-title">Where is it raining?</div>
+    <div class="p2-sub">Choose a monsoon. Each one feels different.</div>
+    <div class="region-grid">
+        <div class="region-card" data-region="kerala">
+            <div class="region-bg bg-kerala"></div>
+            <div class="region-rain-preview" id="rp-kerala"></div>
+            <div class="region-info"><div class="region-icon">🌴</div><div class="region-name">Kerala Monsoon</div><div class="region-desc">Heavy, green, alive</div></div>
+        </div>
+        <div class="region-card" data-region="mumbai">
+            <div class="region-bg bg-mumbai"></div>
+            <div class="region-rain-preview" id="rp-mumbai"></div>
+            <div class="region-info"><div class="region-icon">🏙️</div><div class="region-name">Mumbai Rains</div><div class="region-desc">Chaotic, warm, nostalgic</div></div>
+        </div>
+        <div class="region-card" data-region="bengal">
+            <div class="region-bg bg-bengal"></div>
+            <div class="region-rain-preview" id="rp-bengal"></div>
+            <div class="region-info"><div class="region-icon">⚡</div><div class="region-name">Bengal Storm</div><div class="region-desc">Dramatic, electric, wild</div></div>
+        </div>
+        <div class="region-card" data-region="scotland">
+            <div class="region-bg bg-scotland"></div>
+            <div class="region-rain-preview" id="rp-scotland"></div>
+            <div class="region-info"><div class="region-icon">🏔️</div><div class="region-name">Scottish Mist</div><div class="region-desc">Gentle, grey, quiet</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- P3 THE ROOM -->
+<div class="page" id="p3">
+    <div class="room">
+        <div class="wall"></div>
+        <div class="wall-pattern"></div>
+
+        <!-- Picture frame -->
+        <div class="pic-frame"></div>
+
+        <!-- Window -->
+        <div class="room-window">
+            <div class="rw-bg" id="rw-bg"></div>
+            <div class="rw-trees"></div>
+            <div class="rw-rain" id="rw-rain"></div>
+            <div class="rw-fog"></div>
+            <div class="rw-cross-h"></div><div class="rw-cross-v"></div>
+            <div class="flash" id="flash"></div>
+        </div>
+
+        <!-- Window sill + plant -->
+        <div class="room-sill">
+            <div class="sill-plant">
+                <div class="plant-leaf"></div>
+                <div class="plant-leaf"></div>
+                <div class="plant-leaf"></div>
+                <div class="plant-pot"></div>
+            </div>
+        </div>
+
+        <!-- Bookshelf -->
+        <div class="bookshelf" id="bookshelf"></div>
+
+        <!-- Lamp -->
+        <div class="lamp-group" id="lamp-toggle" style="cursor:pointer;">
+            <div class="lamp-shade on" id="lamp-shade"><div class="lamp-inner"></div></div>
+            <div class="lamp-arm"></div>
+            <div class="lamp-foot"></div>
+        </div>
+        <div class="lamp-ambient on" id="lamp-ambient"></div>
+        <div class="floor-glow on" id="floor-glow"></div>
+
+        <!-- Tea -->
+        <div class="tea-group">
+            <div class="steam">
+                <div class="steam-s" style="left:4px;animation-delay:0s;"></div>
+                <div class="steam-s" style="left:11px;animation-delay:1s;"></div>
+                <div class="steam-s" style="left:18px;animation-delay:2s;"></div>
+            </div>
+            <div class="cup"><div class="cup-handle"></div><div class="cup-tea"></div></div>
+        </div>
+
+        <!-- Notebook -->
+        <div class="nb-group">
+            <div class="nb-body">
+                <div class="nb-margin"></div>
+                <div class="nb-lines"></div>
+                <div class="nb-text" id="nb-text"></div>
+            </div>
+        </div>
+
+        <!-- Desk -->
+        <div class="desk-surface"><div class="desk-edge"></div></div>
+
+        <!-- Vignette -->
+        <div class="vignette"></div>
+
+        <!-- Controls -->
+        <div class="snd-bar">
+            <div class="snd-btn on" id="snd-rain" title="Rain">🌧️</div>
+            <div class="snd-btn on" id="snd-thunder" title="Thunder">⛈️</div>
+            <div class="snd-btn" id="snd-music" title="Music">🎵</div>
+        </div>
+        <button class="nav-link" onclick="goTo('p4')">thoughts from the rain →</button>
+    </div>
+</div>
+
+<!-- P4 COMMUNITY -->
+<div class="page" id="p4">
+    <div class="p4-title">What others are thinking tonight</div>
+    <div class="p4-sub">Shared from warm rooms, somewhere in the rain.</div>
+    <div class="thoughts-wall" id="thoughts-wall"></div>
+    <div class="submit-bar">
+        <input class="submit-inp" id="inp-thought" placeholder="What are you thinking about in this rain?">
+        <button class="submit-go" id="btn-submit">share</button>
+    </div>
+    <button class="back-link" onclick="goTo('p3')">← back to the room</button>
+</div>
+
+<script>
+// ===== AUDIO =====
+let aC,rainN=[],thunderOn=true,musicN=[];
+function iA(){if(!aC)aC=new(window.AudioContext||window.webkitAudioContext)();if(aC.state==='suspended')aC.resume();}
+
+function startRain(){
+    if(!aC)return;
+    const buf=aC.createBuffer(2,aC.sampleRate*2,aC.sampleRate);
+    for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<buf.length;i++)d[i]=Math.random()*2-1;}
+    const src=aC.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=aC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.Q.value=0.3;
+    const hs=aC.createBiquadFilter();hs.type='highshelf';hs.frequency.value=3000;hs.gain.value=-12;
+    const g=aC.createGain();g.gain.value=0.1;
+    src.connect(bp);bp.connect(hs);hs.connect(g);g.connect(aC.destination);src.start();
+    rainN.push(src,bp,hs,g);
+}
+function stopRain(){rainN.forEach(n=>{try{if(n.stop)n.stop();n.disconnect();}catch(e){}});rainN=[];}
+
+function playThunder(){
+    if(!aC||!thunderOn)return;const t=aC.currentTime;
+    const o=aC.createOscillator(),g=aC.createGain();
+    o.type='sawtooth';o.frequency.value=25+Math.random()*15;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.12,t+0.08);
+    g.gain.exponentialRampToValueAtTime(0.001,t+2.5+Math.random()*2);
+    o.connect(g);g.connect(aC.destination);o.start(t);o.stop(t+5);
+    const fl=document.getElementById('flash');
+    if(fl){fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),70);
+    setTimeout(()=>{fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),40);},180);}
+}
+function loopThunder(){if(!thunderOn)return;setTimeout(()=>{playThunder();loopThunder();},6000+Math.random()*18000);}
+
+function startMusic(){
+    if(!aC)return;
+    const chords=[[261.63,329.63,392],[293.66,349.23,440],[246.94,311.13,370],[261.63,329.63,392]];
+    let ci=0;
+    function play(){
+        chords[ci%4].forEach(f=>{
+            const o=aC.createOscillator(),g=aC.createGain();
+            o.type='sine';o.frequency.value=f;const t=aC.currentTime;
+            g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.02,t+0.4);
+            g.gain.linearRampToValueAtTime(0.015,t+3.5);g.gain.linearRampToValueAtTime(0,t+4);
+            o.connect(g);g.connect(aC.destination);o.start(t);o.stop(t+4);
+            musicN.push(o,g);
+        });ci++;
+    }
+    play();const iv=setInterval(()=>{if(!document.getElementById('snd-music').classList.contains('on')){clearInterval(iv);return;}play();},4000);
+    musicN.push({stop:()=>clearInterval(iv),disconnect:()=>{}});
+}
+function stopMusic(){musicN.forEach(n=>{try{if(n.stop)n.stop();n.disconnect();}catch(e){}});musicN=[];}
+
+// ===== RAIN DROPS =====
+function makeDrops(el,count,speed){
+    el.innerHTML='';
+    for(let i=0;i<count;i++){
+        const d=document.createElement('div');
+        d.className='rdrop';
+        d.style.left=Math.random()*100+'%';
+        d.style.height=(12+Math.random()*22)+'px';
+        d.style.animationDuration=(speed+Math.random()*speed*0.6)+'s';
+        d.style.animationDelay=(-Math.random()*speed*2)+'s';
+        d.style.opacity=0.15+Math.random()*0.35;
+        el.appendChild(d);
+    }
+}
+
+// Hook rain
+makeDrops(document.getElementById('hook-rain'),50,1);
+
+// Region previews
+['kerala','mumbai','bengal','scotland'].forEach(r=>{
+    const el=document.getElementById('rp-'+r);if(!el)return;
+    const cnt=r==='scotland'?12:r==='bengal'?45:30;
+    for(let i=0;i<cnt;i++){
+        const d=document.createElement('div');d.className='mini-drop';
+        d.style.left=Math.random()*100+'%';d.style.height=(6+Math.random()*12)+'px';
+        d.style.animationDuration=(0.5+Math.random()*0.7)+'s';d.style.animationDelay=(-Math.random()*2)+'s';
+        el.appendChild(d);
+    }
+});
+
+// ===== BOOKS =====
+function buildBooks(){
+    const shelf=document.getElementById('bookshelf');
+    const colors=['#8b4513','#2e4a3a','#4a2a2a','#3a3a5a','#5a4a2a','#2a3a4a','#6a3a3a','#3a5a3a','#4a3a5a','#5a5a3a'];
+    for(let s=0;s<4;s++){
+        const row=document.createElement('div');row.className='shelf';
+        const bookCount=4+Math.floor(Math.random()*3);
+        for(let b=0;b<bookCount;b++){
+            const bk=document.createElement('div');bk.className='book';
+            bk.style.width=(6+Math.random()*8)+'px';
+            bk.style.height=(70+Math.random()*25)+'%';
+            bk.style.background=colors[Math.floor(Math.random()*colors.length)];
+            row.appendChild(bk);
+        }
+        shelf.appendChild(row);
+    }
+}
+buildBooks();
+
+// ===== NAV =====
+function goTo(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id==='p4')renderThoughts();
+}
+
+// P1
+setTimeout(()=>document.getElementById('hook-text').classList.add('visible'),2500);
+setTimeout(()=>document.getElementById('btn-enter').classList.add('visible'),5000);
+document.getElementById('btn-enter').addEventListener('click',()=>{iA();goTo('p2');});
+
+// P2
+let selRegion='kerala';
+const WIN_BG={
+    kerala:'linear-gradient(170deg,#1a3525 0%,#253a30 30%,#1a3a20 55%,#0d1a12 80%)',
+    mumbai:'linear-gradient(170deg,#1a1a30 0%,#252535 30%,#1a1a28 55%,#0a0a15 80%)',
+    bengal:'linear-gradient(170deg,#251830 0%,#302540 30%,#1a1028 55%,#0a0515 80%)',
+    scotland:'linear-gradient(170deg,#2a3040 0%,#354555 30%,#253545 55%,#1a2530 80%)',
+};
+const RAIN_CFG={kerala:{n:65,s:0.7},mumbai:{n:50,s:0.85},bengal:{n:80,s:0.5},scotland:{n:18,s:2.2}};
+
+document.querySelectorAll('.region-card').forEach(c=>{
+    c.addEventListener('click',function(){
+        iA();selRegion=this.dataset.region;setupRoom();goTo('p3');
+    });
+});
+
+// P3 ROOM
+const STORIES={
+    kerala:"The monsoon arrived like it always does — not gently, but with intent. The palms outside bent like they were praying. Inside this room, the world shrinks to just the sound of water on old tiles and the warmth of this cup. Your grandmother used to say the rain remembers everyone. Maybe it remembers you too. The air is thick with petrichor and something that feels almost like forgiveness.",
+    mumbai:"The local train won't run today. The city is drowning and somehow everyone still laughs. From this window, Mumbai looks like it's crying neon tears. The chai-wallah downstairs is louder than the thunder. Somewhere between the flooding streets and the steaming cups, there is this room, this quiet, this pause. This is the only city where rain feels like home and heartbreak at the same time.",
+    bengal:"The nor'wester came without warning. One crack of white across the sky, and the world collapsed into water. Somewhere across the river, a tabla player matches the storm's rhythm. The air smells like wet earth and rebellion. In Bengal, even the rain has something to say — something urgent, something ancient. You sit here, watching, and for a moment, you understand.",
+    scotland:"It's not quite rain. It's mist with conviction. The hills have gone — swallowed by curtains of grey. And the silence is so thick you could press your hand into it. No one is in a hurry here. The weather has taught everyone patience. The kettle knows. Pour another cup. There's nowhere to be but here, and there's nothing but time.",
+};
+
+function setupRoom(){
+    document.getElementById('rw-bg').style.background=WIN_BG[selRegion];
+    const cfg=RAIN_CFG[selRegion];
+    makeDrops(document.getElementById('rw-rain'),cfg.n,cfg.s);
+
+    stopRain();startRain();loopThunder();
+
+    // Write story
+    const nb=document.getElementById('nb-text');
+    nb.textContent='';
+    const words=STORIES[selRegion].split(' ');let wi=0;
+    const iv=setInterval(()=>{
+        if(wi>=words.length){clearInterval(iv);return;}
+        nb.textContent+=(wi>0?' ':'')+words[wi];wi++;
+    },180);
+}
+
+// Lamp toggle
+document.getElementById('lamp-toggle').addEventListener('click',()=>{
+    const sh=document.getElementById('lamp-shade');
+    const am=document.getElementById('lamp-ambient');
+    const fg=document.getElementById('floor-glow');
+    sh.classList.toggle('on');am.classList.toggle('on');fg.classList.toggle('on');
+});
+
+// Sound toggles
+document.getElementById('snd-rain').addEventListener('click',function(){iA();this.classList.toggle('on');this.classList.contains('on')?startRain():stopRain();});
+document.getElementById('snd-thunder').addEventListener('click',function(){this.classList.toggle('on');thunderOn=this.classList.contains('on');});
+document.getElementById('snd-music').addEventListener('click',function(){iA();this.classList.toggle('on');this.classList.contains('on')?startMusic():stopMusic();});
+
+// P4
+const community=[
+    {region:'kerala',text:'I miss the sound of rain on a tin roof. Nothing else sounds like home.',time:'11:42 PM'},
+    {region:'mumbai',text:'Watching the city flood from the 14th floor. The chai has never tasted better.',time:'2:15 AM'},
+    {region:'bengal',text:'Every storm reminds me of her. I wonder if she still stands at windows too.',time:'3:07 AM'},
+    {region:'scotland',text:'The mist is so thick I can barely see the loch. It feels like the world ended, peacefully.',time:'10:30 PM'},
+    {region:'mumbai',text:'The auto guy charged me double. But he also shared his umbrella. Mumbai.',time:'8:45 PM'},
+    {region:'kerala',text:'Amma made fish curry because of the rain. Some things never change.',time:'1:20 PM'},
+];
+function renderThoughts(){
+    const w=document.getElementById('thoughts-wall');w.innerHTML='';
+    community.forEach(item=>{
+        const d=document.createElement('div');d.className='thought-entry';
+        d.innerHTML=`<div class="thought-badge">${item.region}</div><div class="thought-text">${item.text}</div><div class="thought-time">${item.time}</div>`;
+        w.appendChild(d);
+    });
+}
+document.getElementById('btn-submit').addEventListener('click',()=>{
+    const v=document.getElementById('inp-thought').value.trim();if(!v)return;
+    community.unshift({region:selRegion,text:v,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+    document.getElementById('inp-thought').value='';renderThoughts();
+});
+renderThoughts();
+</script>
+</body>
+</html>
